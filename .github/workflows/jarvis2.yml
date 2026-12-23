@@ -1,0 +1,21 @@
+name: Build Jarvis v2
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Build Waveshare 1.83 with Jarvis wake word
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          python scripts/build.py waveshare/esp32-s3-touch-lcd-1.83 --name esp32-s3-touch-lcd-1.83 --language en-US --wake-word wn9_jarvis_tts --wake-word-display-name "Jarvis" --zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jarvis-firmware
+          path: build/merged-binary.bin
+          if-no-files-found: error

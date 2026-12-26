@@ -1,0 +1,45 @@
+name: Build Jarvis v4
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Move status icons in from the rounded screen corners
+        shell: bash
+        run: |
+          python - <<'PY'
+          p = 'main/display/lcd_display.cc'
+          s = open(p, encoding='utf-8').read()
+          marker = '#else\nvoid LcdDisplay::SetupUI() {'
+          head, sep, tail = s.partition(marker)
+          assert sep, 'marker not found'
+          for old, new in [
+              ('lv_obj_set_style_pad_top(top_bar_, lvgl_theme->spacing(2), 0);', 'lv_obj_set_style_pad_top(top_bar_, lvgl_theme->spacing(6), 0);'),
+              ('lv_obj_set_style_pad_left(top_bar_, lvgl_theme->spacing(4), 0);', 'lv_obj_set_style_pad_left(top_bar_, lvgl_theme->spacing(12), 0);'),
+              ('lv_obj_set_style_pad_right(top_bar_, lvgl_theme->spacing(4), 0);', 'lv_obj_set_style_pad_right(top_bar_, lvgl_theme->spacing(12), 0);')]:
+              assert old in tail, old
+              tail = tail.replace(old, new, 1)
+          open(p, 'w', encoding='utf-8').write(head + sep + tail)
+          PY
+          git diff --stat || true
+      - name: Lock firmware to my own server (survives factory reset)
+        shell: bash
+        run: |
+          sed -i 's#default "https://api.tenclass.net/xiaozhi/ota/"#default "http://192.168.1.26:8003/xiaozhi/ota/"#' main/Kconfig.projbuild
+          grep -n 'default "http' main/Kconfig.projbuild
+          ! grep -rn "tenclass.net" main/Kconfig.projbuild
+      - name: Build Waveshare 1.83 with Jarvis wake word
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          python scripts/build.py waveshare/esp32-s3-touch-lcd-1.83 --name esp32-s3-touch-lcd-1.83 --language en-US --wake-word wn9_jarvis_tts --wake-word-display-name "Jarvis" --zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jarvis-firmware
+          path: build/merged-binary.bin
+          if-no-files-found: error

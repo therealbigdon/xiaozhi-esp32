@@ -1,0 +1,32 @@
+name: Build Jarvis v5
+on: workflow_dispatch
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: espressif/idf:release-v6.1
+    steps:
+      - uses: actions/checkout@v7
+      - name: Apply Jarvis patches
+        shell: bash
+        run: |
+          echo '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' | base64 -d | gunzip > /tmp/patch_v5.py
+          python /tmp/patch_v5.py
+      - name: Lock firmware to my own server
+        shell: bash
+        run: |
+          sed -i 's#default "https://api.tenclass.net/xiaozhi/ota/"#default "http://192.168.1.26:8003/xiaozhi/ota/"#' main/Kconfig.projbuild
+          grep -n 'default "http' main/Kconfig.projbuild
+          ! grep -rn "tenclass.net" main/Kconfig.projbuild
+      - name: Build Waveshare 1.83 with Jarvis wake word
+        shell: bash
+        run: |
+          source "$IDF_PATH/export.sh"
+          python scripts/build.py waveshare/esp32-s3-touch-lcd-1.83 --name esp32-s3-touch-lcd-1.83 --language en-US --wake-word wn9_jarvis_tts --wake-word-display-name "Jarvis" --zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: jarvis-firmware
+          path: build/merged-binary.bin
+          if-no-files-found: error
